@@ -1,13 +1,18 @@
 # phil/http-cache-tags-bundle
 
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/parler-haut-interagir-librement/http-cache-tags-bundle/badge)](https://scorecard.dev/viewer/?uri=github.com/parler-haut-interagir-librement/http-cache-tags-bundle)
+
 **Cache whole pages in Varnish or a CDN, and purge exactly the ones an edit changes.**
 
 phil/http-cache-tags-bundle tags a Symfony application's responses for the HTTP cache in front of it. A response
 gathers tags while it is rendered: from a controller's `#[CacheTag]`, a template's `cache_tag()`, or `ResponseTags` in
 code. The tags are written into the header the cache reads: `xkey` for Varnish, `Cache-Tag` for Cloudflare,
 `Surrogate-Key` for Fastly. When an entity changes in a Doctrine flush, or when the application says so, its tags are
-purged once the request or the command ends. The bundle purges Varnish and Cloudflare; for Fastly it writes the header
-only. It does not set how long a response is cached: the `Cache-Control` header stays the application's.
+purged once the request or the command ends; a publication or a withdrawal scheduled ahead is purged when it falls.
+The bundle purges Varnish and Cloudflare; for Fastly it writes the header only. The application says whether and how
+long a response is cached; the bundle only lowers that lifetime to the shortest of the page's fragments and to the next
+change of its content, and adds to its `Vary` the request headers they depend on. A context fingerprint lets visitors
+in the same currency or tax display share one cached page.
 
 It is for a site that serves most pages from a cache and wants an edit to show at once, without purging everything.
 A page tagged `page:42` and `menu` leaves the cache when that page or the menu changes, and only then. A fragment's
@@ -26,6 +31,9 @@ sends the purge to one cache.
 | `#[CacheTag]` with route parameters; `cache_tag()` in Twig | Implemented and tested |
 | `Invalidator`, `CacheTagResolver`, invalidation at each flush, purge at the end | Implemented and tested |
 | `VarnishPurger` (xkey), `CloudflarePurger` | Implemented and tested |
+| The shortest lifetime, the next change and the `Vary` of the fragments on the page | Implemented and tested |
+| `CacheContext`, the context fingerprint and its cookie | Implemented and tested |
+| `ScheduledChanges`, `phil:http-cache-tags:purge-scheduled` | Implemented and tested |
 
 ## Documentation
 
@@ -33,7 +41,8 @@ sends the purge to one cache.
 |---|---|
 | [Installation](doc/installation.md) | Requirements, registering, configuration. |
 | [Tagging](doc/tagging.md) | The attribute, the Twig function, the service, the header. |
-| [Purging](doc/purging.md) | Resolvers, the flush, the end of a request, Varnish and Cloudflare. |
+| [Purging](doc/purging.md) | Resolvers, the flush, scheduled changes, the end of a request, Varnish and Cloudflare. |
+| [Lifetime and variants](doc/variants.md) | The shortest lifetime, `Vary: Accept-Language`, `Cookie` and `Sec-GPC`, the context fingerprint. |
 | [Extension points](doc/extension-points.md) | What an application implements, configures, replaces or relies on. |
 | [Testing](doc/testing.md) | How the bundle is tested. |
 | [Reference](doc/reference.md) | Every type of the bundle. |
@@ -47,6 +56,7 @@ public function show(string $id): Response { /* … */ }
 
 ```twig
 {{ cache_tag('product:' ~ product.id) }}
+{{ cache_max_age(60) }}{{ cache_vary('Accept-Language') }}
 ```
 
 ```php
@@ -55,8 +65,8 @@ $invalidator->invalidate('menu');   // purged when the request ends
 
 ## Requirements
 
-PHP 8.5 or later; Symfony 8.2's dependency injection, config and HTTP kernel. Doctrine ORM, Symfony's HTTP client
-and Twig are optional.
+PHP 8.5 or later; Symfony 8.2.2's dependency injection, config, HTTP foundation and HTTP kernel. Doctrine ORM,
+Symfony's HTTP client, Console and Clock, and Twig are optional.
 
 ## Contributing
 
