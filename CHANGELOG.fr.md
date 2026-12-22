@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=4e2259116d3868406428a0d12e27fa105c5b9c139726748d310cd35501f7c7dd -->
+<!-- phil-dev source-sha256=97b2c4c550ca33a443ba9c562d5214b9dd870cdeafeea27a2d9b02d3019b706e -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,19 @@
 Tous les changements notables de `phil/http-cache-tags-bundle` sont consignés dans ce fichier.
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.2.1-alpha - 2026-12-22
+
+### Corrigé
+
+- La fenêtre de la purge planifiée dure le temps prévu autour d'un changement d'heure, quand l'horloge est dans un
+  fuseau qui en a un : l'écart était d'une heure.
+
+### Sécurité
+
+- Refuse `twig/twig` avant la 3.32.1 quand il est installé : la version de sécurité de Twig du 2026-12-21 corrige les
+  avis sur les versions antérieures, qui ne sont plus acceptées. Les avis corrigés : `CVE-2026-156287` (élevé),
+  `CVE-2026-156288`, `CVE-2026-156285` et `CVE-2026-156286`.
 
 ## 0.2.0-alpha - 2026-12-18
 
